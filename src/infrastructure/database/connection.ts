@@ -13,7 +13,7 @@ export const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
-export function initializeDatabase() {
+export function initDatabase() {
   const candidates = [
     path.join(__dirname, 'schema.sql'),
     path.join(process.cwd(), 'src', 'infrastructure', 'database', 'schema.sql'),
@@ -29,3 +29,5 @@ export function initializeDatabase() {
   db.exec(schemaSql);
   console.log('✅ SQLite Database Tables initialized & verified successfully.');
 }
+
+export const initializeDatabase = initDatabase;
