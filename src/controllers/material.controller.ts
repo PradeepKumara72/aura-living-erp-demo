@@ -28,7 +28,7 @@ export class MaterialController {
       );
       res.status(201).json({ success: true, message: 'Raw Material Added to Catalog', data: material });
     } catch (error: any) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(400).json({ success: false, error: error.message });
     }
   }
 
@@ -67,7 +67,8 @@ export class MaterialController {
 
       res.status(201).json({ success: true, message: 'Stock In Invoice Saved & Stock Updated!', data: result });
     } catch (error: any) {
-      res.status(500).json({ success: false, error: error.message });
+      const msg = error.message.includes('UNIQUE') ? 'Supplier Invoice Number already exists.' : error.message;
+      res.status(400).json({ success: false, error: msg });
     }
   }
 
@@ -92,7 +93,8 @@ export class MaterialController {
 
       res.json({ success: true, message: 'Supplier Invoice updated & stock balances recalculated.' });
     } catch (error: any) {
-      res.status(400).json({ success: false, error: error.message });
+      const msg = error.message.includes('UNIQUE') ? 'Supplier Invoice Number already exists.' : error.message;
+      res.status(400).json({ success: false, error: msg });
     }
   }
 

@@ -125,7 +125,7 @@
                     <span>Fill customer PO details to initiate production workflow</span>
                 </div>
 
-                <form id="po-form" onsubmit="handlePOSubmit(event)">
+                <form id="po-form" autocomplete="off" onsubmit="handlePOSubmit(event)">
                     <div class="form-grid-3">
                         <div class="form-group">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
@@ -138,11 +138,11 @@
                         </div>
                         <div class="form-group">
                             <label>Customer PO Number *</label>
-                            <input type="text" id="po-no" placeholder="e.g. PO-88450" required>
+                            <input type="text" id="po-no" name="new_customer_po_number" placeholder="e.g. PO-88450" autocomplete="off" required>
                         </div>
                         <div class="form-group">
                             <label>HO PO Number (Optional)</label>
-                            <input type="text" id="ho-po-no" placeholder="e.g. HO-99301">
+                            <input type="text" id="ho-po-no" name="new_ho_po_number" placeholder="e.g. HO-99301" autocomplete="off">
                         </div>
                     </div>
 
@@ -157,7 +157,7 @@
                         </div>
                         <div class="form-group">
                             <label>Delivery Location</label>
-                            <input type="text" id="po-location" placeholder="e.g. Central Distribution Hub" value="Central Distribution Hub">
+                            <input type="text" id="po-location" placeholder="e.g. Central Distribution Hub" value="Central Distribution Hub" autocomplete="off">
                         </div>
                     </div>
 
@@ -201,7 +201,7 @@
                     <h2>Customer Purchase Orders History</h2>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <input type="month" id="filter-po-month" onchange="loadPOHistory()">
-                        <input type="text" id="filter-po-search" placeholder="Search PO, HO PO, Customer..." oninput="loadPOHistory()" style="width: 250px;">
+                        <input type="text" id="filter-po-search" placeholder="Search PO, HO PO, Customer..." oninput="loadPOHistory()" style="width: 250px;" autocomplete="off">
                         <button class="btn btn-secondary" onclick="loadPOHistory()">Search</button>
                     </div>
                 </div>
@@ -217,7 +217,7 @@
                     <span>Issue raw materials from store to workers for specific sofa job lots</span>
                 </div>
 
-                <form id="sin-form" onsubmit="handleSINSubmit(event)">
+                <form id="sin-form" autocomplete="off" onsubmit="handleSINSubmit(event)">
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Select Job (PO) *</label>
@@ -240,11 +240,11 @@
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Worker / Supervisor Name *</label>
-                            <input type="text" id="sin-worker" placeholder="e.g. Alex Morgan" required>
+                            <input type="text" id="sin-worker" placeholder="e.g. Alex Morgan" autocomplete="off" required>
                         </div>
                         <div class="form-group">
                             <label>Lot / Batch Reference (Auto / Editable) *</label>
-                            <input type="text" id="sin-lot-ref" placeholder="e.g. LOT-01" required>
+                            <input type="text" id="sin-lot-ref" placeholder="e.g. LOT-01" autocomplete="off" required>
                         </div>
                     </div>
 
@@ -284,7 +284,7 @@
                     <h2>Material Issuance History (SIN)</h2>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <input type="month" id="filter-sin-month" onchange="loadSINHistory()">
-                        <input type="text" id="filter-sin-search" placeholder="Search SIN, Worker, Job, Lot..." oninput="loadSINHistory()" style="width: 280px;">
+                        <input type="text" id="filter-sin-search" placeholder="Search SIN, Worker, Job, Lot..." oninput="loadSINHistory()" style="width: 280px;" autocomplete="off">
                         <button class="btn btn-secondary" onclick="loadSINHistory()">Search</button>
                     </div>
                 </div>
@@ -300,7 +300,7 @@
                     <span>Record finished goods to increase "Ready for Dispatch" count</span>
                 </div>
 
-                <form id="production-form" onsubmit="handleProductionSubmit(event)">
+                <form id="production-form" autocomplete="off" onsubmit="handleProductionSubmit(event)">
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Select Target Job *</label>
@@ -328,7 +328,7 @@
                         </div>
                         <div class="form-group" style="grid-column: span 2;">
                             <label>Production Notes (Optional)</label>
-                            <input type="text" id="prod-notes" placeholder="e.g. Batch #1, Master Craftsman: Alex">
+                            <input type="text" id="prod-notes" placeholder="e.g. Batch #1, Master Craftsman: Alex" autocomplete="off">
                         </div>
                     </div>
 
@@ -348,7 +348,7 @@
                 <div class="card-header">
                     <h2>Recent Factory Production Output Logs</h2>
                     <div style="display: flex; gap: 10px; align-items: center;">
-                        <input type="text" id="filter-prod-search" placeholder="Search Barcode, Job, Item Code..." oninput="loadProductionLogs()" style="width: 280px;">
+                        <input type="text" id="filter-prod-search" placeholder="Search Barcode, Job, Item Code..." oninput="loadProductionLogs()" style="width: 280px;" autocomplete="off">
                         <button class="btn btn-secondary" onclick="loadProductionLogs()">Search</button>
                     </div>
                 </div>
@@ -378,7 +378,7 @@
                     <span>Dispatch ready finished goods to customer</span>
                 </div>
 
-                <form id="dn-form" onsubmit="handleDNSubmit(event)">
+                <form id="dn-form" autocomplete="off" onsubmit="handleDNSubmit(event)">
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Select Job with Ready Goods *</label>
@@ -388,7 +388,7 @@
                         </div>
                         <div class="form-group">
                             <label>Delivery Note Number (DN No) *</label>
-                            <input type="text" id="dn-number" placeholder="e.g. DN-11298" required>
+                            <input type="text" id="dn-number" placeholder="e.g. DN-11298" autocomplete="off" required>
                         </div>
                         <div class="form-group">
                             <label>Delivery Date *</label>
@@ -399,15 +399,15 @@
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Vehicle Number (Truck / Fleet No)</label>
-                            <input type="text" id="dn-vehicle" placeholder="e.g. TRK-4458">
+                            <input type="text" id="dn-vehicle" placeholder="e.g. TRK-4458" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label>Invoice Number Reference (Optional)</label>
-                            <input type="text" id="dn-invoice-ref" placeholder="e.g. INV-4102">
+                            <input type="text" id="dn-invoice-ref" placeholder="e.g. INV-4102" autocomplete="off">
                         </div>
                         <div class="form-group">
                             <label>Delivery Address *</label>
-                            <input type="text" id="dn-address" placeholder="e.g. Central Distribution Hub" required>
+                            <input type="text" id="dn-address" placeholder="e.g. Central Distribution Hub" autocomplete="off" required>
                         </div>
                     </div>
 
@@ -442,7 +442,7 @@
                     <h2>Delivery Notes Dispatch History</h2>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <input type="month" id="filter-dn-month" onchange="loadDeliveryNotes()">
-                        <input type="text" id="filter-dn-search" placeholder="Search DN No, Job No, PO, Vehicle..." oninput="loadDeliveryNotes()" style="width: 280px;">
+                        <input type="text" id="filter-dn-search" placeholder="Search DN No, Job No, PO, Vehicle..." oninput="loadDeliveryNotes()" style="width: 280px;" autocomplete="off">
                         <button class="btn btn-secondary" onclick="loadDeliveryNotes()">Search</button>
                     </div>
                 </div>
@@ -457,14 +457,14 @@
                     <h2>Add New Sofa Model</h2>
                     <span>Register new sofa designs to use in future Purchase Orders</span>
                 </div>
-                <form id="add-sofa-form" onsubmit="handleAddSofa(event)" class="form-grid-3">
+                <form id="add-sofa-form" autocomplete="off" onsubmit="handleAddSofa(event)" class="form-grid-3">
                     <div class="form-group">
                         <label>Item Code (Part No) *</label>
-                        <input type="text" id="new-item-code" placeholder="e.g. MOD-RIO-321-BG" required>
+                        <input type="text" id="new-item-code" placeholder="e.g. MOD-RIO-321-BG" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>Description *</label>
-                        <input type="text" id="new-item-desc" placeholder="e.g. RIO SOFA 3+2+OTTOMAN - BEIGE" required>
+                        <input type="text" id="new-item-desc" placeholder="e.g. RIO SOFA 3+2+OTTOMAN - BEIGE" autocomplete="off" required>
                     </div>
                     <div class="form-group" style="align-self: flex-end;">
                         <button type="submit" class="btn btn-primary" style="width: 100%;">+ Save Model to Catalog</button>
@@ -519,16 +519,16 @@
                     <h2>New Stock In Entry (Supplier Invoice)</h2>
                     <span>Record received materials to update factory inventory balances</span>
                 </div>
-                <form id="stock-in-form" onsubmit="handleStockInSubmit(event)">
+                <form id="stock-in-form" autocomplete="off" onsubmit="handleStockInSubmit(event)">
                     <div class="form-grid-3">
                         <div class="form-group">
                             <label>Supplier / Company Name *</label>
-                            <input type="text" id="stock-supplier" placeholder="e.g. Nordic Timber & Supply Co." required list="supplier-datalist">
+                            <input type="text" id="stock-supplier" placeholder="e.g. Nordic Timber & Supply Co." required list="supplier-datalist" autocomplete="off">
                             <datalist id="supplier-datalist"></datalist>
                         </div>
                         <div class="form-group">
                             <label>Supplier Invoice Number *</label>
-                            <input type="text" id="stock-invoice-no" placeholder="e.g. INV-8890" required>
+                            <input type="text" id="stock-invoice-no" placeholder="e.g. INV-8890" autocomplete="off" required>
                         </div>
                         <div class="form-group">
                             <label>Invoice Date *</label>
@@ -576,7 +576,7 @@
                     <h2>Supplier Purchase Invoices History</h2>
                     <div style="display: flex; gap: 10px; align-items: center;">
                         <input type="month" id="filter-invoice-month" onchange="loadMaterialInvoices()">
-                        <input type="text" id="filter-invoice-search" placeholder="Search Invoice No / Supplier..." oninput="loadMaterialInvoices()" style="width: 240px;">
+                        <input type="text" id="filter-invoice-search" placeholder="Search Invoice No / Supplier..." oninput="loadMaterialInvoices()" style="width: 240px;" autocomplete="off">
                         <button class="btn btn-secondary" onclick="loadMaterialInvoices()">Search</button>
                     </div>
                 </div>
@@ -591,14 +591,14 @@
                     <h2>Add New Raw Material to Catalog</h2>
                     <span>Register new materials with standard or custom unit of measure</span>
                 </div>
-                <form id="add-material-form" onsubmit="handleAddMaterial(event)" class="form-grid-3">
+                <form id="add-material-form" autocomplete="off" onsubmit="handleAddMaterial(event)" class="form-grid-3">
                     <div class="form-group">
                         <label>Item Name *</label>
-                        <input type="text" id="mat-name" placeholder="e.g. Hardwood, Velvet Fabric, Springs" required>
+                        <input type="text" id="mat-name" placeholder="e.g. Hardwood, Velvet Fabric, Springs" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>Item Description *</label>
-                        <input type="text" id="mat-desc" placeholder="e.g. Kiln-Dried Teak 2x2, Velvet Navy" required>
+                        <input type="text" id="mat-desc" placeholder="e.g. Kiln-Dried Teak 2x2, Velvet Navy" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>Unit of Measure *</label>
@@ -650,18 +650,18 @@
     <div id="customer-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'customer-modal')">
         <div class="modal-content">
             <h3 style="margin-bottom: 16px; color: var(--primary);">+ Add New Customer / Company</h3>
-            <form onsubmit="handleQuickAddCustomer(event)">
+            <form autocomplete="off" onsubmit="handleQuickAddCustomer(event)">
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label>Company / Customer Name *</label>
-                    <input type="text" id="modal-cust-name" placeholder="e.g. Horizon Home Furnishings" required>
+                    <input type="text" id="modal-cust-name" placeholder="e.g. Horizon Home Furnishings" autocomplete="off" required>
                 </div>
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label>Billing Address</label>
-                    <input type="text" id="modal-cust-address" placeholder="e.g. 740 Commerce Blvd, Suite 100">
+                    <input type="text" id="modal-cust-address" placeholder="e.g. 740 Commerce Blvd, Suite 100" autocomplete="off">
                 </div>
                 <div class="form-group" style="margin-bottom: 20px;">
                     <label>Phone Number</label>
-                    <input type="text" id="modal-cust-phone" placeholder="e.g. +1 (555) 456-7890">
+                    <input type="text" id="modal-cust-phone" placeholder="e.g. +1 (555) 456-7890" autocomplete="off">
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" class="btn btn-secondary" onclick="toggleNewCustomerModal()">Cancel</button>
@@ -681,7 +681,7 @@
                 </div>
                 <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-po-modal')" style="padding: 6px 12px;">✕ Close</button>
             </div>
-            <form onsubmit="handleUpdatePO(event)">
+            <form autocomplete="off" onsubmit="handleUpdatePO(event)">
                 <input type="hidden" id="edit-po-id">
                 <div class="form-grid-3">
                     <div class="form-group">
@@ -690,11 +690,11 @@
                     </div>
                     <div class="form-group">
                         <label>Customer PO Number *</label>
-                        <input type="text" id="edit-po-no" style="width: 100%;" required>
+                        <input type="text" id="edit-po-no" name="edit_customer_po_number" style="width: 100%;" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>HO PO Number (Optional)</label>
-                        <input type="text" id="edit-ho-po-no" style="width: 100%;">
+                        <input type="text" id="edit-ho-po-no" name="edit_ho_po_number" style="width: 100%;" autocomplete="off">
                     </div>
                 </div>
 
@@ -709,7 +709,7 @@
                     </div>
                     <div class="form-group">
                         <label>Delivery Location</label>
-                        <input type="text" id="edit-po-location" style="width: 100%;">
+                        <input type="text" id="edit-po-location" style="width: 100%;" autocomplete="off">
                     </div>
                 </div>
 
@@ -764,12 +764,12 @@
                 </div>
                 <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-dn-modal')" style="padding: 6px 12px;">✕ Close</button>
             </div>
-            <form onsubmit="handleUpdateDN(event)">
+            <form autocomplete="off" onsubmit="handleUpdateDN(event)">
                 <input type="hidden" id="edit-dn-id">
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label>Delivery Note Number (DN No) *</label>
-                        <input type="text" id="edit-dn-number" style="width: 100%;" required>
+                        <input type="text" id="edit-dn-number" style="width: 100%;" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>Delivery Date *</label>
@@ -777,18 +777,18 @@
                     </div>
                     <div class="form-group">
                         <label>Vehicle Number (Truck / Fleet No)</label>
-                        <input type="text" id="edit-dn-vehicle" style="width: 100%;">
+                        <input type="text" id="edit-dn-vehicle" style="width: 100%;" autocomplete="off">
                     </div>
                 </div>
 
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label>Invoice Number Reference</label>
-                        <input type="text" id="edit-dn-invoice-ref" style="width: 100%;">
+                        <input type="text" id="edit-dn-invoice-ref" style="width: 100%;" autocomplete="off">
                     </div>
                     <div class="form-group" style="grid-column: span 2;">
                         <label>Delivery Address *</label>
-                        <input type="text" id="edit-dn-address" style="width: 100%;" required>
+                        <input type="text" id="edit-dn-address" style="width: 100%;" autocomplete="off" required>
                     </div>
                 </div>
 
@@ -826,16 +826,16 @@
                 </div>
                 <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-inv-modal')" style="padding: 6px 12px;">✕ Close</button>
             </div>
-            <form onsubmit="handleUpdateInvoice(event)">
+            <form autocomplete="off" onsubmit="handleUpdateInvoice(event)">
                 <input type="hidden" id="edit-inv-id">
                 <div class="form-grid-3">
                     <div class="form-group">
                         <label>Supplier / Company Name *</label>
-                        <input type="text" id="edit-inv-supplier" list="supplier-datalist" style="width: 100%;" required>
+                        <input type="text" id="edit-inv-supplier" list="supplier-datalist" style="width: 100%;" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>Supplier Invoice Number *</label>
-                        <input type="text" id="edit-inv-no" style="width: 100%;" required>
+                        <input type="text" id="edit-inv-no" style="width: 100%;" autocomplete="off" required>
                     </div>
                     <div class="form-group">
                         <label>Invoice Date *</label>
@@ -887,7 +887,7 @@
                 <h3 style="color: var(--primary); margin:0;">Edit Production Output Log</h3>
                 <button class="btn btn-close-modal" onclick="closeModal('edit-prod-modal')" style="padding: 4px 10px;">✕</button>
             </div>
-            <form onsubmit="handleUpdateProductionLog(event)">
+            <form autocomplete="off" onsubmit="handleUpdateProductionLog(event)">
                 <input type="hidden" id="edit-log-id">
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label>Quantity Produced (PCS) *</label>
@@ -895,11 +895,11 @@
                 </div>
                 <div class="form-group" style="margin-bottom: 12px;">
                     <label>Barcode / Serial Tag</label>
-                    <input type="text" id="edit-log-barcode">
+                    <input type="text" id="edit-log-barcode" autocomplete="off">
                 </div>
                 <div class="form-group" style="margin-bottom: 20px;">
                     <label>Production Notes</label>
-                    <input type="text" id="edit-log-notes">
+                    <input type="text" id="edit-log-notes" autocomplete="off">
                 </div>
                 <div style="display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" class="btn btn-secondary" onclick="closeModal('edit-prod-modal')">Cancel</button>

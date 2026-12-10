@@ -47,8 +47,32 @@ export class OrderRepository {
     };
   }
 
+  private assertUniquePONumbers(poNo: string, hoPoNo?: string, excludePoId?: number): void {
+    const cleanPo = poNo.trim();
+    const existingPo = excludePoId
+      ? (db.prepare('SELECT job_no FROM purchase_orders WHERE LOWER(po_no) = LOWER(?) AND id != ?').get(cleanPo, excludePoId) as { job_no: string } | undefined)
+      : (db.prepare('SELECT job_no FROM purchase_orders WHERE LOWER(po_no) = LOWER(?)').get(cleanPo) as { job_no: string } | undefined);
+
+    if (existingPo) {
+      throw new Error(`Duplicate Customer PO Number "${cleanPo}"! Already used in ${existingPo.job_no}.`);
+    }
+
+    if (hoPoNo && hoPoNo.trim() !== '') {
+      const cleanHo = hoPoNo.trim();
+      const existingHo = excludePoId
+        ? (db.prepare('SELECT job_no FROM purchase_orders WHERE LOWER(ho_po_no) = LOWER(?) AND id != ?').get(cleanHo, excludePoId) as { job_no: string } | undefined)
+        : (db.prepare('SELECT job_no FROM purchase_orders WHERE LOWER(ho_po_no) = LOWER(?)').get(cleanHo) as { job_no: string } | undefined);
+
+      if (existingHo) {
+        throw new Error(`Duplicate HO PO Number "${cleanHo}"! Already used in ${existingHo.job_no}.`);
+      }
+    }
+  }
+
   createPurchaseOrder(data: CreatePOInput): { job_id: number; job_no: string } {
     const insertTransaction = db.transaction(() => {
+      this.assertUniquePONumbers(data.po_no, data.ho_po_no);
+
       const countResult = db.prepare('SELECT COUNT(*) as count FROM purchase_orders').get() as { count: number };
       const nextId = countResult.count + 1;
       const job_no = `JOB-${new Date().getFullYear()}-${String(nextId).padStart(4, '0')}`;
@@ -110,6 +134,8 @@ export class OrderRepository {
       if (!existingPO) {
         throw new Error('Purchase Order not found.');
       }
+
+      this.assertUniquePONumbers(data.po_no, data.ho_po_no, poId);
 
       db.prepare(`
         UPDATE purchase_orders
@@ -238,7 +264,6 @@ export class OrderRepository {
     db.prepare("UPDATE purchase_orders SET status = 'CANCELLED' WHERE id = ?").run(jobId);
   }
 
-  // Clear All Transactions While Preserving Master Catalogs (Sofa Models, Raw Materials, Customers)
   clearAllTransactionsPreserveCatalogs(): void {
     const clearTx = db.transaction(() => {
       db.prepare('DELETE FROM delivery_note_items').run();
@@ -253,10 +278,8 @@ export class OrderRepository {
       db.prepare('DELETE FROM material_invoices').run();
       db.prepare('DELETE FROM petty_cash').run();
 
-      // Reset raw material stock balances to 0 while keeping the item definitions intact
       db.prepare('UPDATE raw_materials SET current_stock = 0.0').run();
 
-      // Reset autoincrement counters for transaction tables
       db.prepare(`
         DELETE FROM sqlite_sequence 
         WHERE name IN (

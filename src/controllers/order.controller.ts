@@ -27,7 +27,7 @@ export class OrderController {
       );
       res.status(201).json({ success: true, message: 'Sofa Model Added Successfully', data: model });
     } catch (error: any) {
-      res.status(500).json({ success: false, error: error.message.includes('UNIQUE') ? 'Item code already exists.' : error.message });
+      res.status(400).json({ success: false, error: error.message.includes('UNIQUE') ? 'Item code already exists.' : error.message });
     }
   }
 
@@ -63,7 +63,7 @@ export class OrderController {
       );
       res.status(201).json({ success: true, message: 'Customer Added Successfully', data: newCustomer });
     } catch (error: any) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(400).json({ success: false, error: error.message });
     }
   }
 
@@ -87,7 +87,7 @@ export class OrderController {
 
       res.status(201).json({ success: true, message: 'Job Created Successfully', data: result });
     } catch (error: any) {
-      res.status(500).json({ success: false, error: error.message });
+      res.status(400).json({ success: false, error: error.message });
     }
   }
 
