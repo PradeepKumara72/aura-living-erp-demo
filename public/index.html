@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aura Living ERP - Manufacturing & Production Management System</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="logo-area" onclick="switchTab('dashboard')" style="cursor: pointer;" title="Return to Dashboard Home">
+            <div class="logo-icon">🛋️</div>
+            <div>
+                <h2>AURA LIVING</h2>
+                <span>Factory Complex ERP</span>
+            </div>
+        </div>
+
+        <nav class="nav-menu">
+            <div class="nav-group-title">SALES & ORDERS</div>
+            <button class="nav-btn active" onclick="switchTab('dashboard')">
+                <span class="nav-icon">📊</span> Overview & Live Tracking
+            </button>
+            <button class="nav-btn" onclick="switchTab('create-po')">
+                <span class="nav-icon">📝</span> Enter Purchase Order (PO)
+            </button>
+            <button class="nav-btn" onclick="switchTab('catalog')">
+                <span class="nav-icon">🪑</span> Sofa Models Catalog
+            </button>
+
+            <div class="nav-group-title" style="margin-top: 16px;">MANUFACTURING & DISPATCH</div>
+            <button class="nav-btn" onclick="switchTab('material-issue')">
+                <span class="nav-icon">📤</span> Material Issue (SIN)
+            </button>
+            <button class="nav-btn" onclick="switchTab('production-entry')">
+                <span class="nav-icon">🔨</span> Production Entry & Barcode
+            </button>
+            <button class="nav-btn" onclick="switchTab('delivery-notes')">
+                <span class="nav-icon">🚚</span> Delivery Notes (Dispatch)
+            </button>
+
+            <div class="nav-group-title" style="margin-top: 16px;">RAW MATERIALS & STOCK</div>
+            <button class="nav-btn" onclick="switchTab('stock-balances')">
+                <span class="nav-icon">📦</span> Material Stock Balances
+            </button>
+            <button class="nav-btn" onclick="switchTab('stock-in')">
+                <span class="nav-icon">📥</span> Stock In (Supplier Invoices)
+            </button>
+            <button class="nav-btn" onclick="switchTab('material-catalog')">
+                <span class="nav-icon">🪵</span> Raw Materials Catalog
+            </button>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="badge-online">● System Operational</div>
+            <small>Enterprise Cloud Engine v1.0</small>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+
+        <!-- Top Header -->
+        <header class="top-header">
+            <div>
+                <h1 id="page-title">Production & Order Tracking</h1>
+                <p id="page-subtitle">Real-time status of orders, manufacturing progress and balance to dispatch.</p>
+            </div>
+            <div>
+                <button type="button" class="btn btn-danger" onclick="handleResetDemoData()" title="Clear all orders, logs & stock movements while keeping Catalogs">
+                    🧹 Clear All Data
+                </button>
+            </div>
+        </header>
+
+        <!-- View 1: Dashboard & Live Job Tracking -->
+        <section id="view-dashboard" class="view-section active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Active Jobs</span>
+                    <h3 id="stat-total-jobs">0</h3>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Sofas In Production</span>
+                    <h3 id="stat-pending-prod">0</h3>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Ready for Dispatch</span>
+                    <h3 id="stat-ready-dispatch">0</h3>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Completed & Invoiced</span>
+                    <h3 id="stat-completed">0</h3>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Live Production Tracking Cards</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <select id="filter-job-status" onchange="loadJobs()" style="font-size: 13px;">
+                            <option value="ALL">All Statuses</option>
+                            <option value="PENDING">PENDING</option>
+                            <option value="IN_PROGRESS">IN PROGRESS</option>
+                            <option value="COMPLETED">COMPLETED</option>
+                            <option value="CANCELLED">CANCELLED</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="loadJobs()">🔄 Refresh Data</button>
+                    </div>
+                </div>
+                <div id="jobs-container" class="jobs-list">
+                    <div class="loading-state">Loading factory orders...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- View 2: Create Purchase Order Form & PO History -->
+        <section id="view-create-po" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>New Purchase Order (Job Entry)</h2>
+                    <span>Fill customer PO details to initiate production workflow</span>
+                </div>
+
+                <form id="po-form" onsubmit="handlePOSubmit(event)">
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                <label style="margin:0;">Customer / Company *</label>
+                                <a href="javascript:void(0)" onclick="toggleNewCustomerModal()" style="color: var(--primary); font-size: 11px; font-weight: 600; text-decoration: none;">+ New Company</a>
+                            </div>
+                            <select id="po-customer" required>
+                                <option value="">Select Customer</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Customer PO Number *</label>
+                            <input type="text" id="po-no" placeholder="e.g. PO-88450" required>
+                        </div>
+                        <div class="form-group">
+                            <label>HO PO Number (Optional)</label>
+                            <input type="text" id="ho-po-no" placeholder="e.g. HO-99301">
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Order Date *</label>
+                            <input type="date" id="po-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Due Date</label>
+                            <input type="date" id="po-delivery-date">
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Location</label>
+                            <input type="text" id="po-location" placeholder="e.g. Central Distribution Hub" value="Central Distribution Hub">
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="items-header">
+                        <h3>Ordered Items (Sofa Models)</h3>
+                        <small style="color:var(--text-secondary);">Select model and enter the PO unit price</small>
+                    </div>
+
+                    <table class="data-table" id="items-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 45%;">Sofa Model (Item Code & Description)</th>
+                                <th style="width: 15%;">Quantity (PCS)</th>
+                                <th style="width: 20%;">Unit Price (USD)</th>
+                                <th style="width: 15%;">Total Value (USD)</th>
+                                <th style="width: 5%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="po-items-body"></tbody>
+                    </table>
+
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-secondary" onclick="addNewItemRow()">+ Add Sofa Item</button>
+                        <div class="total-display">
+                            <span>Grand Total:</span>
+                            <strong id="po-grand-total">USD 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-secondary" onclick="switchTab('dashboard')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Job & Start Production</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Customer Purchase Orders History</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="month" id="filter-po-month" onchange="loadPOHistory()">
+                        <input type="text" id="filter-po-search" placeholder="Search PO, HO PO, Customer..." oninput="loadPOHistory()" style="width: 250px;">
+                        <button class="btn btn-secondary" onclick="loadPOHistory()">Search</button>
+                    </div>
+                </div>
+                <div id="po-history-container" class="invoices-grid"></div>
+            </div>
+        </section>
+
+        <!-- View 3: Material Issue (SIN - Store Issue Note) -->
+        <section id="view-material-issue" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Material Issuance Note (SIN)</h2>
+                    <span>Issue raw materials from store to workers for specific sofa job lots</span>
+                </div>
+
+                <form id="sin-form" onsubmit="handleSINSubmit(event)">
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Select Job (PO) *</label>
+                            <select id="sin-job-select" onchange="onSINJobSelect()" required>
+                                <option value="">-- Choose Job --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Select Sofa Model (Item) *</label>
+                            <select id="sin-item-select" onchange="onSINItemSelect()" required>
+                                <option value="">-- Choose Job First --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Issue Date *</label>
+                            <input type="date" id="sin-date" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Worker / Supervisor Name *</label>
+                            <input type="text" id="sin-worker" placeholder="e.g. Alex Morgan" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Lot / Batch Reference (Auto / Editable) *</label>
+                            <input type="text" id="sin-lot-ref" placeholder="e.g. LOT-01" required>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="items-header">
+                        <h3>Raw Materials to Issue</h3>
+                        <small style="color:var(--text-secondary);">Select materials from store inventory to issue for this lot</small>
+                    </div>
+
+                    <table class="data-table" id="sin-items-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 45%;">Raw Material Item</th>
+                                <th style="width: 15%;">Available in Store</th>
+                                <th style="width: 15%;">Issue Quantity</th>
+                                <th style="width: 20%;">Unit</th>
+                                <th style="width: 5%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sin-items-body"></tbody>
+                    </table>
+
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-secondary" onclick="addSINItemRow()">+ Add Material Item</button>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">📤 Issue Materials & Deduct Stock</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Material Issue History -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>Material Issuance History (SIN)</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="month" id="filter-sin-month" onchange="loadSINHistory()">
+                        <input type="text" id="filter-sin-search" placeholder="Search SIN, Worker, Job, Lot..." oninput="loadSINHistory()" style="width: 280px;">
+                        <button class="btn btn-secondary" onclick="loadSINHistory()">Search</button>
+                    </div>
+                </div>
+                <div id="sin-history-container" class="invoices-grid"></div>
+            </div>
+        </section>
+
+        <!-- View 4: Production Output Entry -->
+        <section id="view-production-entry" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Record Finished Sofa Output (Manufacturing Log)</h2>
+                    <span>Record finished goods to increase "Ready for Dispatch" count</span>
+                </div>
+
+                <form id="production-form" onsubmit="handleProductionSubmit(event)">
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Select Target Job *</label>
+                            <select id="prod-job-select" onchange="onProductionJobSelect()" required>
+                                <option value="">-- Choose Active Job --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Select Sofa Model *</label>
+                            <select id="prod-item-select" onchange="onProductionItemSelect()" required>
+                                <option value="">-- Choose Job First --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Quantity Finished (PCS) *</label>
+                            <input type="number" id="prod-qty" min="1" value="1" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3" style="margin-top: 10px;">
+                        <div class="form-group">
+                            <label>Barcode / Serial Tag (Scan or Type)</label>
+                            <input type="text" id="prod-barcode" placeholder="Scan Barcode / Enter Serial No" autofocus autocomplete="off">
+                            <small style="color: var(--primary); font-size: 11px;">💡 USB/Wireless Barcode Scanners are directly supported.</small>
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label>Production Notes (Optional)</label>
+                            <input type="text" id="prod-notes" placeholder="e.g. Batch #1, Master Craftsman: Alex">
+                        </div>
+                    </div>
+
+                    <div id="prod-balance-badge" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid var(--primary); padding: 12px 16px; border-radius: 8px; margin-top: 14px; font-size: 13px;">
+                        <span>Target: <strong id="badge-ordered">0</strong> PCS</span> | 
+                        <span>Already Produced: <strong id="badge-produced" style="color: var(--success);">0</strong> PCS</span> | 
+                        <span>Remaining Balance to Make: <strong id="badge-balance" style="color: var(--warning);">0</strong> PCS</span>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">✓ Record Output & Update Progress</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Recent Factory Production Output Logs</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="text" id="filter-prod-search" placeholder="Search Barcode, Job, Item Code..." oninput="loadProductionLogs()" style="width: 280px;">
+                        <button class="btn btn-secondary" onclick="loadProductionLogs()">Search</button>
+                    </div>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 12%;">Date & Time</th>
+                            <th style="width: 14%;">Job / PO No</th>
+                            <th style="width: 18%;">Customer</th>
+                            <th style="width: 22%;">Sofa Model</th>
+                            <th style="width: 12%;">Barcode / Serial</th>
+                            <th style="width: 8%; text-align: right;">Qty</th>
+                            <th style="width: 6%;">Notes</th>
+                            <th style="width: 8%; text-align: center;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="production-logs-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- View 5: Delivery Notes (Dispatch Management) -->
+        <section id="view-delivery-notes" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Create Delivery Note (Dispatch Gate Pass)</h2>
+                    <span>Dispatch ready finished goods to customer</span>
+                </div>
+
+                <form id="dn-form" onsubmit="handleDNSubmit(event)">
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Select Job with Ready Goods *</label>
+                            <select id="dn-job-select" onchange="onDeliveryJobSelect()" required>
+                                <option value="">-- Choose Job --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Note Number (DN No) *</label>
+                            <input type="text" id="dn-number" placeholder="e.g. DN-11298" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Date *</label>
+                            <input type="date" id="dn-date" required>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Vehicle Number (Truck / Fleet No)</label>
+                            <input type="text" id="dn-vehicle" placeholder="e.g. TRK-4458">
+                        </div>
+                        <div class="form-group">
+                            <label>Invoice Number Reference (Optional)</label>
+                            <input type="text" id="dn-invoice-ref" placeholder="e.g. INV-4102">
+                        </div>
+                        <div class="form-group">
+                            <label>Delivery Address *</label>
+                            <input type="text" id="dn-address" placeholder="e.g. Central Distribution Hub" required>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="items-header">
+                        <h3>Sofas Available For Dispatch in this Job</h3>
+                        <small style="color:var(--text-secondary);">Enter the quantity loading into the vehicle</small>
+                    </div>
+
+                    <table class="data-table" id="dn-items-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50%;">Sofa Model (Description of Goods)</th>
+                                <th style="width: 25%;">Available Ready in Stock</th>
+                                <th style="width: 25%;">Dispatch Quantity (PCS)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dn-items-body">
+                            <tr><td colspan="3" style="text-align:center; padding: 20px; color:var(--text-secondary);">Please select a job above to load ready goods.</td></tr>
+                        </tbody>
+                    </table>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" style="padding: 12px 24px;">🚚 Issue Delivery Note & Dispatch</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Delivery Notes Dispatch History</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="month" id="filter-dn-month" onchange="loadDeliveryNotes()">
+                        <input type="text" id="filter-dn-search" placeholder="Search DN No, Job No, PO, Vehicle..." oninput="loadDeliveryNotes()" style="width: 280px;">
+                        <button class="btn btn-secondary" onclick="loadDeliveryNotes()">Search</button>
+                    </div>
+                </div>
+                <div id="dn-history-container" class="invoices-grid"></div>
+            </div>
+        </section>
+
+        <!-- View 6: Sofa Catalog Management -->
+        <section id="view-catalog" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Add New Sofa Model</h2>
+                    <span>Register new sofa designs to use in future Purchase Orders</span>
+                </div>
+                <form id="add-sofa-form" onsubmit="handleAddSofa(event)" class="form-grid-3">
+                    <div class="form-group">
+                        <label>Item Code (Part No) *</label>
+                        <input type="text" id="new-item-code" placeholder="e.g. MOD-RIO-321-BG" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Description *</label>
+                        <input type="text" id="new-item-desc" placeholder="e.g. RIO SOFA 3+2+OTTOMAN - BEIGE" required>
+                    </div>
+                    <div class="form-group" style="align-self: flex-end;">
+                        <button type="submit" class="btn btn-primary" style="width: 100%;">+ Save Model to Catalog</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Registered Sofa Catalog</h2>
+                    <span id="catalog-count-badge">0 Models</span>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Item Code</th>
+                            <th style="width: 50%;">Description</th>
+                            <th style="width: 15%;">Status</th>
+                            <th style="width: 10%; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="catalog-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- View 7: Material Stock Balances -->
+        <section id="view-stock-balances" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Current Raw Material Stock Balances</h2>
+                    <button class="btn btn-secondary" onclick="loadStockBalances()">🔄 Refresh Stock</button>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Item Name</th>
+                            <th style="width: 45%;">Item Description</th>
+                            <th style="width: 15%;">Unit of Measure</th>
+                            <th style="width: 15%; text-align: right;">Current Stock in Hand</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stock-balance-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- View 8: Stock In (Supplier Invoices) -->
+        <section id="view-stock-in" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>New Stock In Entry (Supplier Invoice)</h2>
+                    <span>Record received materials to update factory inventory balances</span>
+                </div>
+                <form id="stock-in-form" onsubmit="handleStockInSubmit(event)">
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label>Supplier / Company Name *</label>
+                            <input type="text" id="stock-supplier" placeholder="e.g. Nordic Timber & Supply Co." required list="supplier-datalist">
+                            <datalist id="supplier-datalist"></datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>Supplier Invoice Number *</label>
+                            <input type="text" id="stock-invoice-no" placeholder="e.g. INV-8890" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Invoice Date *</label>
+                            <input type="date" id="stock-invoice-date" required>
+                        </div>
+                    </div>
+
+                    <hr class="divider">
+
+                    <div class="items-header">
+                        <h3>Purchased Material Items</h3>
+                        <small style="color:var(--text-secondary);">Select raw material, quantity, and unit price from supplier bill</small>
+                    </div>
+
+                    <table class="data-table" id="stock-items-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 45%;">Material (Name & Description)</th>
+                                <th style="width: 12%;">Unit</th>
+                                <th style="width: 13%;">Quantity</th>
+                                <th style="width: 15%;">Unit Price (USD)</th>
+                                <th style="width: 15%;">Total (USD)</th>
+                                <th style="width: 5%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="stock-items-body"></tbody>
+                    </table>
+
+                    <div class="table-actions">
+                        <button type="button" class="btn btn-secondary" onclick="addNewMaterialRow()">+ Add Material Row</button>
+                        <div class="total-display">
+                            <span>Invoice Total:</span>
+                            <strong id="stock-grand-total">USD 0.00</strong>
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Invoice & Update Stock</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Supplier Purchase Invoices History</h2>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="month" id="filter-invoice-month" onchange="loadMaterialInvoices()">
+                        <input type="text" id="filter-invoice-search" placeholder="Search Invoice No / Supplier..." oninput="loadMaterialInvoices()" style="width: 240px;">
+                        <button class="btn btn-secondary" onclick="loadMaterialInvoices()">Search</button>
+                    </div>
+                </div>
+                <div id="supplier-invoices-container" class="invoices-grid"></div>
+            </div>
+        </section>
+
+        <!-- View 9: Raw Materials Catalog Management -->
+        <section id="view-material-catalog" class="view-section">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Add New Raw Material to Catalog</h2>
+                    <span>Register new materials with standard or custom unit of measure</span>
+                </div>
+                <form id="add-material-form" onsubmit="handleAddMaterial(event)" class="form-grid-3">
+                    <div class="form-group">
+                        <label>Item Name *</label>
+                        <input type="text" id="mat-name" placeholder="e.g. Hardwood, Velvet Fabric, Springs" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Item Description *</label>
+                        <input type="text" id="mat-desc" placeholder="e.g. Kiln-Dried Teak 2x2, Velvet Navy" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Unit of Measure *</label>
+                        <input type="text" id="mat-unit" placeholder="e.g. Feet, Sheets, Meters, Kg..." list="unit-suggestions" required autocomplete="off">
+                        <datalist id="unit-suggestions">
+                            <option value="Feet">
+                            <option value="Square Feet">
+                            <option value="Meters">
+                            <option value="Sheets">
+                            <option value="Kg">
+                            <option value="Gram (G)">
+                            <option value="Pcs">
+                            <option value="Bottles">
+                            <option value="Can">
+                            <option value="Packets">
+                            <option value="Rolls">
+                            <option value="Tubes">
+                            <option value="Liters">
+                        </datalist>
+                    </div>
+                    <div class="form-group" style="grid-column: span 3; display: flex; justify-content: flex-end;">
+                        <button type="submit" class="btn btn-primary">+ Save Material to Catalog</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2>Registered Raw Materials</h2>
+                    <span id="material-count-badge">0 Items</span>
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Item Name</th>
+                            <th style="width: 45%;">Item Description</th>
+                            <th style="width: 15%;">Unit</th>
+                            <th style="width: 15%; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="material-table-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modals -->
+    <div id="customer-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'customer-modal')">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 16px; color: var(--primary);">+ Add New Customer / Company</h3>
+            <form onsubmit="handleQuickAddCustomer(event)">
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label>Company / Customer Name *</label>
+                    <input type="text" id="modal-cust-name" placeholder="e.g. Horizon Home Furnishings" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label>Billing Address</label>
+                    <input type="text" id="modal-cust-address" placeholder="e.g. 740 Commerce Blvd, Suite 100">
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Phone Number</label>
+                    <input type="text" id="modal-cust-phone" placeholder="e.g. +1 (555) 456-7890">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="toggleNewCustomerModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save & Select</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Purchase Order (PO) Modal -->
+    <div id="edit-po-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'edit-po-modal')">
+        <div class="modal-content" style="width: 1060px; max-width: 96vw; max-height: 92vh; overflow-y: auto; padding: 28px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+                <div>
+                    <h3 style="color: var(--primary); margin: 0; font-size: 18px;">✏️ Edit Purchase Order — <span id="edit-po-job-title"></span></h3>
+                    <small style="color: var(--text-secondary);">Modify order details, quantities, unit prices, or add/remove sofa models</small>
+                </div>
+                <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-po-modal')" style="padding: 6px 12px;">✕ Close</button>
+            </div>
+            <form onsubmit="handleUpdatePO(event)">
+                <input type="hidden" id="edit-po-id">
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Customer / Company *</label>
+                        <select id="edit-po-customer" style="width: 100%;" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Customer PO Number *</label>
+                        <input type="text" id="edit-po-no" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>HO PO Number (Optional)</label>
+                        <input type="text" id="edit-ho-po-no" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Order Date *</label>
+                        <input type="date" id="edit-po-date" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Delivery Due Date</label>
+                        <input type="date" id="edit-po-delivery-date" style="width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label>Delivery Location</label>
+                        <input type="text" id="edit-po-location" style="width: 100%;">
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <div class="items-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <h4 style="margin: 0; font-size: 15px;">Ordered Sofa Items</h4>
+                    <small style="color: var(--text-secondary);">Quantities cannot be reduced below produced or delivered counts</small>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table class="data-table" style="width: 100%; table-layout: fixed;">
+                        <thead>
+                            <tr>
+                                <th style="width: 44%;">Sofa Model</th>
+                                <th style="width: 13%;">Qty (PCS)</th>
+                                <th style="width: 17%;">Unit Price (USD)</th>
+                                <th style="width: 18%; text-align: right;">Total (USD)</th>
+                                <th style="width: 8%; text-align: center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="edit-po-items-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="table-actions" style="margin-top: 18px;">
+                    <button type="button" class="btn btn-secondary" onclick="addEditPOItemRow()">+ Add Sofa Item</button>
+                    <div class="total-display">
+                        <span>Updated Grand Total:</span>
+                        <strong id="edit-po-grand-total">USD 0.00</strong>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 20px;">
+                    <button type="button" id="btn-modal-delete-po" class="btn btn-danger" style="padding: 10px 16px;">🗑️ Delete Purchase Order</button>
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-po-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="padding: 10px 22px;">💾 Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Delivery Note (DN) Modal -->
+    <div id="edit-dn-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'edit-dn-modal')">
+        <div class="modal-content" style="width: 960px; max-width: 96vw; max-height: 92vh; overflow-y: auto; padding: 28px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+                <div>
+                    <h3 style="color: var(--primary); margin: 0; font-size: 18px;">✏️ Edit Delivery Note — <span id="edit-dn-title"></span></h3>
+                    <small style="color: var(--text-secondary);">Update gate pass details and dispatched quantities (automatically updates ready stock)</small>
+                </div>
+                <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-dn-modal')" style="padding: 6px 12px;">✕ Close</button>
+            </div>
+            <form onsubmit="handleUpdateDN(event)">
+                <input type="hidden" id="edit-dn-id">
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Delivery Note Number (DN No) *</label>
+                        <input type="text" id="edit-dn-number" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Delivery Date *</label>
+                        <input type="date" id="edit-dn-date" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Vehicle Number (Truck / Fleet No)</label>
+                        <input type="text" id="edit-dn-vehicle" style="width: 100%;">
+                    </div>
+                </div>
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Invoice Number Reference</label>
+                        <input type="text" id="edit-dn-invoice-ref" style="width: 100%;">
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label>Delivery Address *</label>
+                        <input type="text" id="edit-dn-address" style="width: 100%;" required>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <table class="data-table" style="width: 100%; table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 55%;">Sofa Model</th>
+                            <th style="width: 22%;">Max Available Ready</th>
+                            <th style="width: 23%;">Dispatch Quantity (PCS)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="edit-dn-items-body"></tbody>
+                </table>
+
+                <div class="form-actions" style="justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 20px;">
+                    <button type="button" id="btn-modal-delete-dn" class="btn btn-danger" style="padding: 10px 16px;">🗑️ Delete Delivery Note</button>
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-dn-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="padding: 10px 22px;">💾 Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Supplier Purchase Invoice (Stock In) Modal -->
+    <div id="edit-inv-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'edit-inv-modal')">
+        <div class="modal-content" style="width: 1060px; max-width: 96vw; max-height: 92vh; overflow-y: auto; padding: 28px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+                <div>
+                    <h3 style="color: var(--primary); margin: 0; font-size: 18px;">✏️ Edit Supplier Purchase Invoice — <span id="edit-inv-title"></span></h3>
+                    <small style="color: var(--text-secondary);">Modify supplier bill details and quantities (automatically recalculates raw material stock)</small>
+                </div>
+                <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-inv-modal')" style="padding: 6px 12px;">✕ Close</button>
+            </div>
+            <form onsubmit="handleUpdateInvoice(event)">
+                <input type="hidden" id="edit-inv-id">
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Supplier / Company Name *</label>
+                        <input type="text" id="edit-inv-supplier" list="supplier-datalist" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Supplier Invoice Number *</label>
+                        <input type="text" id="edit-inv-no" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Invoice Date *</label>
+                        <input type="date" id="edit-inv-date" style="width: 100%;" required>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <div style="overflow-x: auto;">
+                    <table class="data-table" style="width: 100%; table-layout: fixed;">
+                        <thead>
+                            <tr>
+                                <th style="width: 42%;">Raw Material</th>
+                                <th style="width: 10%;">Unit</th>
+                                <th style="width: 13%;">Quantity</th>
+                                <th style="width: 15%;">Unit Price (USD)</th>
+                                <th style="width: 13%; text-align: right;">Total (USD)</th>
+                                <th style="width: 7%; text-align: center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="edit-inv-items-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="table-actions" style="margin-top: 18px;">
+                    <button type="button" class="btn btn-secondary" onclick="addEditInvoiceItemRow()">+ Add Material Row</button>
+                    <div class="total-display">
+                        <span>Updated Invoice Total:</span>
+                        <strong id="edit-inv-grand-total">USD 0.00</strong>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 20px;">
+                    <button type="button" id="btn-modal-delete-inv" class="btn btn-danger" style="padding: 10px 16px;">🗑️ Delete Invoice</button>
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-inv-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="padding: 10px 22px;">💾 Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Production Log Modal -->
+    <div id="edit-prod-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'edit-prod-modal')">
+        <div class="modal-content" style="width: 485px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                <h3 style="color: var(--primary); margin:0;">Edit Production Output Log</h3>
+                <button class="btn btn-close-modal" onclick="closeModal('edit-prod-modal')" style="padding: 4px 10px;">✕</button>
+            </div>
+            <form onsubmit="handleUpdateProductionLog(event)">
+                <input type="hidden" id="edit-log-id">
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label>Quantity Produced (PCS) *</label>
+                    <input type="number" id="edit-log-qty" min="1" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label>Barcode / Serial Tag</label>
+                    <input type="text" id="edit-log-barcode">
+                </div>
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label>Production Notes</label>
+                    <input type="text" id="edit-log-notes">
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('edit-prod-modal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Production Log</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="invoice-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'invoice-modal')">
+        <div class="modal-content invoice-preview-modal">
+            <div class="modal-top-bar no-print">
+                <span class="preview-title">Document Preview (GRN / Purchase Invoice)</span>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-open-edit-inv" class="btn btn-secondary">✏️ Edit Invoice</button>
+                    <button id="btn-open-delete-inv" class="btn btn-danger">🗑️ Delete</button>
+                    <button class="btn btn-primary" onclick="printModal('printable-invoice-content')">🖨️ Print</button>
+                    <button class="btn btn-close-modal" onclick="closeModal('invoice-modal')">✕ Close Window</button>
+                </div>
+            </div>
+            <div id="printable-invoice-content" class="printable-sheet"></div>
+        </div>
+    </div>
+
+    <div id="po-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'po-modal')">
+        <div class="modal-content invoice-preview-modal">
+            <div class="modal-top-bar no-print">
+                <span class="preview-title">Document Preview (Customer Purchase Order & Job Card)</span>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-open-edit-po" class="btn btn-secondary">✏️ Edit PO</button>
+                    <button id="btn-open-delete-po" class="btn btn-danger">🗑️ Delete</button>
+                    <button class="btn btn-primary" onclick="printModal('printable-po-content')">🖨️ Print</button>
+                    <button class="btn btn-close-modal" onclick="closeModal('po-modal')">✕ Close Window</button>
+                </div>
+            </div>
+            <div id="printable-po-content" class="printable-sheet"></div>
+        </div>
+    </div>
+
+    <div id="dn-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'dn-modal')">
+        <div class="modal-content invoice-preview-modal" style="width: 880px;">
+            <div class="modal-top-bar no-print">
+                <span class="preview-title">Document Preview (Factory Delivery Note)</span>
+                <div style="display: flex; gap: 8px;">
+                    <button id="btn-open-edit-dn" class="btn btn-secondary">✏️ Edit DN</button>
+                    <button id="btn-open-delete-dn" class="btn btn-danger">🗑️ Delete</button>
+                    <button class="btn btn-primary" onclick="printModal('printable-dn-content')">🖨️ Print Delivery Note</button>
+                    <button class="btn btn-close-modal" onclick="closeModal('dn-modal')">✕ Close Window</button>
+                </div>
+            </div>
+            <div id="printable-dn-content" class="printable-sheet"></div>
+        </div>
+    </div>
+
+    <!-- Store Issue Note (SIN) Printable Preview Modal -->
+    <div id="sin-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'sin-modal')">
+        <div class="modal-content invoice-preview-modal" style="width: 800px;">
+            <div class="modal-top-bar no-print">
+                <span class="preview-title">Document Preview (Store Issue Note - SIN)</span>
+                <div style="display: flex; gap: 8px;">
+                    <button class="btn btn-primary" onclick="printModal('printable-sin-content')">🖨️ Print Issue Note</button>
+                    <button class="btn btn-close-modal" onclick="closeModal('sin-modal')">✕ Close Window</button>
+                </div>
+            </div>
+            <div id="printable-sin-content" class="printable-sheet"></div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
