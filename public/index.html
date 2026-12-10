@@ -252,13 +252,13 @@
 
                     <div class="items-header">
                         <h3>Raw Materials to Issue</h3>
-                        <small style="color:var(--text-secondary);">Select materials from store inventory to issue for this lot</small>
+                        <small style="color:var(--text-secondary);">Only raw materials currently available in store stock are shown</small>
                     </div>
 
                     <table class="data-table" id="sin-items-table">
                         <thead>
                             <tr>
-                                <th style="width: 45%;">Raw Material Item</th>
+                                <th style="width: 45%;">Raw Material Item (In Stock)</th>
                                 <th style="width: 15%;">Available in Store</th>
                                 <th style="width: 15%;">Issue Quantity</th>
                                 <th style="width: 20%;">Unit</th>
@@ -292,50 +292,32 @@
             </div>
         </section>
 
-        <!-- View 4: Production Output Entry -->
+        <!-- View 4: Production Output Entry (Multi-Row with Smart Balance Tracking) -->
         <section id="view-production-entry" class="view-section">
             <div class="card">
                 <div class="card-header">
                     <h2>Record Finished Sofa Output (Manufacturing Log)</h2>
-                    <span>Record finished goods to increase "Ready for Dispatch" count</span>
+                    <span>Add one or multiple finished sofa rows; remaining job balances auto-calculate across rows</span>
                 </div>
 
                 <form id="production-form" autocomplete="off" onsubmit="handleProductionSubmit(event)">
-                    <div class="form-grid-3">
-                        <div class="form-group">
-                            <label>Select Target Job *</label>
-                            <select id="prod-job-select" onchange="onProductionJobSelect()" required>
-                                <option value="">-- Choose Active Job --</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Select Sofa Model *</label>
-                            <select id="prod-item-select" onchange="onProductionItemSelect()" required>
-                                <option value="">-- Choose Job First --</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label>Quantity Finished (PCS) *</label>
-                            <input type="number" id="prod-qty" min="1" value="1" required>
-                        </div>
-                    </div>
+                    <table class="data-table" id="prod-entry-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 26%;">Target Job (PO) *</th>
+                                <th style="width: 30%;">Sofa Model (Balance) *</th>
+                                <th style="width: 11%;">Qty (PCS) *</th>
+                                <th style="width: 15%;">Barcode / Serial</th>
+                                <th style="width: 13%;">Notes</th>
+                                <th style="width: 5%; text-align: center;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="prod-entry-body"></tbody>
+                    </table>
 
-                    <div class="form-grid-3" style="margin-top: 10px;">
-                        <div class="form-group">
-                            <label>Barcode / Serial Tag (Scan or Type)</label>
-                            <input type="text" id="prod-barcode" placeholder="Scan Barcode / Enter Serial No" autofocus autocomplete="off">
-                            <small style="color: var(--primary); font-size: 11px;">💡 USB/Wireless Barcode Scanners are directly supported.</small>
-                        </div>
-                        <div class="form-group" style="grid-column: span 2;">
-                            <label>Production Notes (Optional)</label>
-                            <input type="text" id="prod-notes" placeholder="e.g. Batch #1, Master Craftsman: Alex" autocomplete="off">
-                        </div>
-                    </div>
-
-                    <div id="prod-balance-badge" style="display: none; background: rgba(56, 189, 248, 0.1); border: 1px solid var(--primary); padding: 12px 16px; border-radius: 8px; margin-top: 14px; font-size: 13px;">
-                        <span>Target: <strong id="badge-ordered">0</strong> PCS</span> | 
-                        <span>Already Produced: <strong id="badge-produced" style="color: var(--success);">0</strong> PCS</span> | 
-                        <span>Remaining Balance to Make: <strong id="badge-balance" style="color: var(--warning);">0</strong> PCS</span>
+                    <div class="table-actions" style="margin-top: 14px;">
+                        <button type="button" class="btn btn-secondary" onclick="addProductionEntryRow()">+ Add Production Row</button>
+                        <small style="color: var(--primary); font-size: 12px;">💡 USB/Wireless Barcode Scanners are directly supported in the Barcode column.</small>
                     </div>
 
                     <div class="form-actions">
@@ -754,6 +736,66 @@
         </div>
     </div>
 
+    <!-- Edit Store Issue Note (SIN) Modal -->
+    <div id="edit-sin-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'edit-sin-modal')">
+        <div class="modal-content" style="width: 960px; max-width: 96vw; max-height: 92vh; overflow-y: auto; padding: 28px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 14px;">
+                <div>
+                    <h3 style="color: var(--primary); margin: 0; font-size: 18px;">✏️ Edit Material Issuance Note — <span id="edit-sin-title"></span></h3>
+                    <small style="color: var(--text-secondary);">Update worker, lot, or issued material quantities (automatically recalculates store stock)</small>
+                </div>
+                <button type="button" class="btn btn-close-modal" onclick="closeModal('edit-sin-modal')" style="padding: 6px 12px;">✕ Close</button>
+            </div>
+            <form autocomplete="off" onsubmit="handleUpdateSIN(event)">
+                <input type="hidden" id="edit-sin-id">
+                <input type="hidden" id="edit-sin-po-id">
+                <input type="hidden" id="edit-sin-po-item-id">
+
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label>Issue Date *</label>
+                        <input type="date" id="edit-sin-date" style="width: 100%;" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Worker / Supervisor Name *</label>
+                        <input type="text" id="edit-sin-worker" style="width: 100%;" autocomplete="off" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Lot / Batch Reference *</label>
+                        <input type="text" id="edit-sin-lot-ref" style="width: 100%;" autocomplete="off" required>
+                    </div>
+                </div>
+
+                <hr class="divider">
+
+                <table class="data-table" style="width: 100%; table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 48%;">Raw Material Item</th>
+                            <th style="width: 18%;">Max Available</th>
+                            <th style="width: 16%;">Issue Qty</th>
+                            <th style="width: 10%;">Unit</th>
+                            <th style="width: 8%; text-align: center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="edit-sin-items-body"></tbody>
+                </table>
+
+                <div class="table-actions" style="margin-top: 16px;">
+                    <button type="button" class="btn btn-secondary" onclick="addEditSINItemRow()">+ Add Material Item</button>
+                </div>
+
+                <div class="form-actions" style="justify-content: space-between; border-top: 1px solid var(--border-color); padding-top: 16px; margin-top: 20px;">
+                    <button type="button" id="btn-modal-delete-sin" class="btn btn-danger" style="padding: 10px 16px;">🗑️ Delete SIN</button>
+                    <div style="display: flex; gap: 12px;">
+                        <button type="button" class="btn btn-secondary" onclick="closeModal('edit-sin-modal')">Cancel</button>
+                        <button type="submit" class="btn btn-primary" style="padding: 10px 22px;">💾 Save Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Edit Delivery Note (DN) Modal -->
     <div id="edit-dn-modal" class="modal-overlay" onclick="onModalOverlayClick(event, 'edit-dn-modal')">
         <div class="modal-content" style="width: 960px; max-width: 96vw; max-height: 92vh; overflow-y: auto; padding: 28px;">
@@ -960,6 +1002,8 @@
             <div class="modal-top-bar no-print">
                 <span class="preview-title">Document Preview (Store Issue Note - SIN)</span>
                 <div style="display: flex; gap: 8px;">
+                    <button id="btn-open-edit-sin" class="btn btn-secondary">✏️ Edit SIN</button>
+                    <button id="btn-open-delete-sin" class="btn btn-danger">🗑️ Delete</button>
                     <button class="btn btn-primary" onclick="printModal('printable-sin-content')">🖨️ Print Issue Note</button>
                     <button class="btn btn-close-modal" onclick="closeModal('sin-modal')">✕ Close Window</button>
                 </div>

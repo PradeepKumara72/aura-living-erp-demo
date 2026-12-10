@@ -26,19 +26,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loadDeliveryNotes();
     loadSINHistory();
 
-    const barcodeInput = document.getElementById('prod-barcode');
-    if (barcodeInput) {
-        barcodeInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const form = document.getElementById('production-form');
-                if (form.checkValidity()) {
-                    handleProductionSubmit(e);
-                }
-            }
-        });
-    }
-
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             closeModal('invoice-modal');
@@ -50,6 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
             closeModal('edit-po-modal');
             closeModal('edit-dn-modal');
             closeModal('edit-inv-modal');
+            closeModal('edit-sin-modal');
         }
     });
 });
@@ -77,7 +65,7 @@ function printModal(contentId) {
     window.print();
 }
 
-function switchTab(tabId) {
+async function switchTab(tabId) {
     document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
 
@@ -102,14 +90,17 @@ function switchTab(tabId) {
         navButtons[3].classList.add('active');
         document.getElementById('page-title').innerText = 'Material Issuance Note (SIN)';
         resetDates();
-        loadSINActiveJobs();
+        await loadRawMaterialCatalog();
+        await loadSINActiveJobs();
         loadSINHistory();
     } else if (tabId === 'production-entry') {
         navButtons[4].classList.add('active');
         document.getElementById('page-title').innerText = 'Record Finished Sofa Output';
-        loadProductionActiveJobs();
+        await loadProductionActiveJobs();
+        if (document.querySelectorAll('#prod-entry-body tr').length === 0) {
+            addProductionEntryRow();
+        }
         loadProductionLogs();
-        setTimeout(() => document.getElementById('prod-barcode').focus(), 100);
     } else if (tabId === 'delivery-notes') {
         navButtons[5].classList.add('active');
         document.getElementById('page-title').innerText = 'Delivery Notes (Dispatch Gate Pass)';
@@ -474,9 +465,7 @@ async function viewPODetails(poId) {
 
             const deleteBtn = document.getElementById('btn-open-delete-po');
             if (deleteBtn) {
-                deleteBtn.onclick = () => {
-                    deletePO(po.id, po.job_no);
-                };
+                deleteBtn.onclick = () => deletePO(po.id, po.job_no);
             }
 
             const content = document.getElementById('printable-po-content');
@@ -540,9 +529,6 @@ async function viewPODetails(poId) {
     }
 }
 
-// ==========================================
-// 1B. EDIT PURCHASE ORDER MODAL LOGIC
-// ==========================================
 async function openEditPOModal(poId) {
     try {
         if (customerList.length === 0 || activeSofaCatalog.length === 0) {
@@ -817,7 +803,7 @@ async function loadJobs() {
 }
 
 // ==========================================
-// 2. MATERIAL ISSUE (SIN) LOGIC
+// 2. MATERIAL ISSUE (SIN) — IN-STOCK FILTER, EDIT & DELETE
 // ==========================================
 async function loadSINActiveJobs() {
     try {
@@ -884,17 +870,19 @@ async function onSINItemSelect() {
 
 function addSINItemRow() {
     const tbody = document.getElementById('sin-items-body');
-    const rowIndex = Date.now();
+    const rowIndex = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 
-    if (rawMaterialCatalog.length === 0) {
-        alert('Raw Materials Catalog is empty. Please add raw materials first.');
-        switchTab('material-catalog');
+    // Filter ONLY materials that have available stock (> 0)
+    const inStockMaterials = rawMaterialCatalog.filter(mat => Number(mat.current_stock) > 0);
+
+    if (inStockMaterials.length === 0) {
+        alert('⚠️ No raw materials currently have available stock in store.\nPlease record a "Stock In (Supplier Invoice)" first.');
         return;
     }
 
-    let matOptions = '<option value="">-- Choose Material --</option>';
-    rawMaterialCatalog.forEach(mat => {
-        matOptions += `<option value="${mat.id}" data-stock="${mat.current_stock}" data-unit="${escapeHtml(mat.unit)}">${escapeHtml(mat.name)} - ${escapeHtml(mat.description)} (Stock: ${mat.current_stock} ${escapeHtml(mat.unit)})</option>`;
+    let matOptions = '<option value="">-- Choose In-Stock Material --</option>';
+    inStockMaterials.forEach(mat => {
+        matOptions += `<option value="${mat.id}" data-stock="${mat.current_stock}" data-unit="${escapeHtml(mat.unit)}">${escapeHtml(mat.name)} - ${escapeHtml(mat.description)} (Available: ${mat.current_stock} ${escapeHtml(mat.unit)})</option>`;
     });
 
     const tr = document.createElement('tr');
@@ -913,12 +901,16 @@ function onSINMatSelect(index) {
     const row = document.getElementById(`sin-row-${index}`);
     const select = row.querySelector('.sin-mat-select');
     const selectedOption = select.options[select.selectedIndex];
-    const stock = selectedOption.getAttribute('data-stock') || 0;
+    const stock = parseFloat(selectedOption.getAttribute('data-stock')) || 0;
     const unit = selectedOption.getAttribute('data-unit') || '';
 
-    row.querySelector('.sin-stock-display').value = `${stock} ${unit}`;
+    row.querySelector('.sin-stock-display').value = stock > 0 ? `${stock} ${unit}` : '';
     row.querySelector('.sin-unit-display').value = unit;
-    row.querySelector('.sin-qty').max = stock;
+    const qtyInput = row.querySelector('.sin-qty');
+    qtyInput.max = stock;
+    if (parseFloat(qtyInput.value) > stock) {
+        qtyInput.value = stock;
+    }
 }
 
 function removeSINRow(index) {
@@ -945,7 +937,7 @@ async function handleSINSubmit(event) {
 
         if (material_id && quantity > 0) {
             if (quantity > maxStock) {
-                alert(`Error: Issue quantity exceeds available stock for selected material!`);
+                alert(`Error: Issue quantity exceeds available stock (${maxStock})!`);
                 isValid = false;
                 return;
             }
@@ -970,11 +962,177 @@ async function handleSINSubmit(event) {
             document.getElementById('sin-form').reset();
             document.getElementById('sin-items-body').innerHTML = '';
             resetDates();
+            await loadRawMaterialCatalog();
             loadSINHistory();
-            loadRawMaterialCatalog();
             viewSINDetails(result.data.sin_id);
         } else {
             alert(`Error: ${result.error}`);
+        }
+    } catch (error) {
+        alert('Server communication error.');
+    }
+}
+
+async function deleteSIN(sinId, sinNumberLabel = '') {
+    const label = sinNumberLabel ? ` (SIN: ${sinNumberLabel})` : '';
+    if (!confirm(`⚠️ Are you sure you want to PERMANENTLY DELETE this Store Issue Note${label}?\n\nThe issued raw materials will be automatically returned to store stock.`)) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/issues/delete/${sinId}`, { method: 'DELETE' });
+        const result = await response.json();
+        if (result.success) {
+            alert(`✅ ${result.message}`);
+            closeModal('edit-sin-modal');
+            closeModal('sin-modal');
+            await loadRawMaterialCatalog();
+            loadSINHistory();
+            loadStockBalances();
+        } else {
+            alert(`❌ ${result.error}`);
+        }
+    } catch (error) {
+        alert('Server communication error.');
+    }
+}
+
+async function openEditSINModal(sinId) {
+    try {
+        await loadRawMaterialCatalog();
+        const response = await fetch(`/api/issues/details/${sinId}`);
+        const result = await response.json();
+        if (!result.success) {
+            alert('Failed to load Store Issue Note details.');
+            return;
+        }
+
+        const sin = result.data;
+        document.getElementById('edit-sin-id').value = sin.id;
+        document.getElementById('edit-sin-po-id').value = sin.po_id;
+        document.getElementById('edit-sin-po-item-id').value = sin.po_item_id;
+        document.getElementById('edit-sin-title').innerText = `${sin.sin_number} (${sin.job_no})`;
+        document.getElementById('edit-sin-date').value = sin.issue_date || '';
+        document.getElementById('edit-sin-worker').value = sin.worker_name || '';
+        document.getElementById('edit-sin-lot-ref').value = sin.lot_batch_ref || '';
+
+        const delBtn = document.getElementById('btn-modal-delete-sin');
+        if (delBtn) delBtn.onclick = () => deleteSIN(sin.id, sin.sin_number);
+
+        const tbody = document.getElementById('edit-sin-items-body');
+        tbody.innerHTML = '';
+        sin.items.forEach(item => {
+            addEditSINItemRow(item);
+        });
+
+        document.getElementById('edit-sin-modal').style.display = 'flex';
+    } catch (error) {
+        alert('Error loading Store Issue Note for editing.');
+    }
+}
+
+function addEditSINItemRow(existingItem = null) {
+    const tbody = document.getElementById('edit-sin-items-body');
+    const rowIndex = `${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+    const existingMatId = existingItem ? existingItem.material_id : null;
+    const existingQty = existingItem ? Number(existingItem.quantity) : 0;
+
+    let matOptions = '<option value="">-- Choose Material --</option>';
+    rawMaterialCatalog.forEach(mat => {
+        const maxAvail = Number(mat.current_stock) + (mat.id === existingMatId ? existingQty : 0);
+        if (maxAvail > 0 || mat.id === existingMatId) {
+            const selected = mat.id === existingMatId ? 'selected' : '';
+            matOptions += `<option value="${mat.id}" data-max="${maxAvail}" data-unit="${escapeHtml(mat.unit)}" ${selected}>${escapeHtml(mat.name)} - ${escapeHtml(mat.description)} (Max: ${maxAvail} ${escapeHtml(mat.unit)})</option>`;
+        }
+    });
+
+    const initialMax = existingItem ? Number(existingItem.current_stock || 0) + existingQty : 0;
+    const initialUnit = existingItem ? existingItem.unit : '';
+    const initialQty = existingItem ? existingQty : 1;
+
+    const tr = document.createElement('tr');
+    tr.id = `edit-sin-row-${rowIndex}`;
+    tr.innerHTML = `
+        <td>
+            <select class="edit-sin-mat-select" style="width: 100%; box-sizing: border-box;" onchange="onEditSINMatSelect('${rowIndex}')" required>${matOptions}</select>
+        </td>
+        <td>
+            <input type="text" class="edit-sin-max-display" value="${initialMax > 0 ? `${initialMax} ${escapeHtml(initialUnit)}` : ''}" readonly style="width: 100%; background: transparent; border: none; font-weight: bold; color: var(--primary);">
+        </td>
+        <td>
+            <input type="number" step="0.01" min="0.01" ${initialMax > 0 ? `max="${initialMax}"` : ''} value="${initialQty}" class="edit-sin-qty" style="width: 100%; box-sizing: border-box;" required>
+        </td>
+        <td>
+            <input type="text" class="edit-sin-unit-display" value="${escapeHtml(initialUnit)}" readonly style="width: 100%; background: transparent; border: none; color: var(--text-secondary);">
+        </td>
+        <td style="text-align: center;">
+            <button type="button" class="btn btn-danger" style="padding: 5px 9px;" onclick="removeEditSINRow('${rowIndex}')">✕</button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+}
+
+function onEditSINMatSelect(index) {
+    const row = document.getElementById(`edit-sin-row-${index}`);
+    const select = row.querySelector('.edit-sin-mat-select');
+    const selectedOption = select.options[select.selectedIndex];
+    const maxAvail = parseFloat(selectedOption.getAttribute('data-max')) || 0;
+    const unit = selectedOption.getAttribute('data-unit') || '';
+
+    row.querySelector('.edit-sin-max-display').value = maxAvail > 0 ? `${maxAvail} ${unit}` : '';
+    row.querySelector('.edit-sin-unit-display').value = unit;
+    const qtyInput = row.querySelector('.edit-sin-qty');
+    qtyInput.max = maxAvail;
+}
+
+function removeEditSINRow(index) {
+    const row = document.getElementById(`edit-sin-row-${index}`);
+    if (row) row.remove();
+}
+
+async function handleUpdateSIN(event) {
+    event.preventDefault();
+    const sinId = document.getElementById('edit-sin-id').value;
+    const items = [];
+
+    document.querySelectorAll('#edit-sin-items-body tr').forEach(row => {
+        const material_id = parseInt(row.querySelector('.edit-sin-mat-select').value);
+        const quantity = parseFloat(row.querySelector('.edit-sin-qty').value);
+        if (material_id && quantity > 0) {
+            items.push({ material_id, quantity });
+        }
+    });
+
+    if (items.length === 0) {
+        alert('Please keep at least one valid raw material item.');
+        return;
+    }
+
+    const payload = {
+        po_id: parseInt(document.getElementById('edit-sin-po-id').value),
+        po_item_id: parseInt(document.getElementById('edit-sin-po-item-id').value),
+        issue_date: document.getElementById('edit-sin-date').value,
+        worker_name: document.getElementById('edit-sin-worker').value,
+        lot_batch_ref: document.getElementById('edit-sin-lot-ref').value,
+        items
+    };
+
+    try {
+        const response = await fetch(`/api/issues/update/${sinId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (result.success) {
+            alert(`✅ ${result.message}`);
+            closeModal('edit-sin-modal');
+            await loadRawMaterialCatalog();
+            loadSINHistory();
+            loadStockBalances();
+        } else {
+            alert(`❌ ${result.error}`);
         }
     } catch (error) {
         alert('Server communication error.');
@@ -1003,7 +1161,11 @@ async function loadSINHistory() {
                     <div class="invoice-card" onclick="viewSINDetails(${sin.id})">
                         <div class="invoice-card-header">
                             <span class="invoice-card-no">SIN: ${escapeHtml(sin.sin_number)}</span>
-                            <span style="font-size: 12px; color: var(--text-secondary);">${escapeHtml(sin.issue_date)}</span>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span style="font-size: 12px; color: var(--text-secondary); margin-right: 4px;">${escapeHtml(sin.issue_date)}</span>
+                                <button type="button" class="btn btn-secondary" style="padding: 2px 8px; font-size: 11px;" onclick="event.stopPropagation(); openEditSINModal(${sin.id});">✏️ Edit</button>
+                                <button type="button" class="btn btn-danger" style="padding: 2px 7px; font-size: 11px;" title="Delete SIN" onclick="event.stopPropagation(); deleteSIN(${sin.id}, '${escapeHtml(sin.sin_number)}');">🗑️</button>
+                            </div>
                         </div>
                         <div class="invoice-card-supplier">👷 Worker: ${escapeHtml(sin.worker_name)}</div>
                         <div style="font-size: 13px; color: var(--primary); font-weight: 600;">Job: ${escapeHtml(sin.job_no)} | Lot: ${escapeHtml(sin.lot_batch_ref)}</div>
@@ -1026,6 +1188,20 @@ async function viewSINDetails(sinId) {
         const result = await response.json();
         if (result.success) {
             const sin = result.data;
+
+            const editSinBtn = document.getElementById('btn-open-edit-sin');
+            if (editSinBtn) {
+                editSinBtn.onclick = () => {
+                    closeModal('sin-modal');
+                    openEditSINModal(sin.id);
+                };
+            }
+
+            const deleteSinBtn = document.getElementById('btn-open-delete-sin');
+            if (deleteSinBtn) {
+                deleteSinBtn.onclick = () => deleteSIN(sin.id, sin.sin_number);
+            }
+
             let rowsHtml = '';
             sin.items.forEach((item, index) => {
                 rowsHtml += `
@@ -1091,7 +1267,7 @@ async function viewSINDetails(sinId) {
 }
 
 // ==========================================
-// 3. PRODUCTION ENTRY, BARCODE & EDIT LOGIC
+// 3. PRODUCTION ENTRY (MULTI-ROW WITH DYNAMIC BALANCE TRACKING)
 // ==========================================
 async function loadProductionActiveJobs() {
     try {
@@ -1099,96 +1275,264 @@ async function loadProductionActiveJobs() {
         const result = await response.json();
         if (result.success) {
             activeProductionJobs = result.data;
-            const jobSelect = document.getElementById('prod-job-select');
-            jobSelect.innerHTML = '<option value="">-- Choose Active Job --</option>';
-
-            activeProductionJobs.forEach(j => {
-                jobSelect.innerHTML += `<option value="${j.id}">${escapeHtml(j.job_no)} | PO: ${escapeHtml(j.po_no)} (${escapeHtml(j.customer_name)})</option>`;
-            });
-
-            document.getElementById('prod-item-select').innerHTML = '<option value="">-- Choose Job First --</option>';
-            document.getElementById('prod-balance-badge').style.display = 'none';
+            refreshAllProductionRows();
         }
     } catch (error) {
         console.error('Failed to load active jobs for production:', error);
     }
 }
 
-function onProductionJobSelect() {
-    const jobId = parseInt(document.getElementById('prod-job-select').value);
-    const itemSelect = document.getElementById('prod-item-select');
-    const badge = document.getElementById('prod-balance-badge');
-    badge.style.display = 'none';
+// Calculate how many units of each po_item_id have already been allocated in OTHER rows
+function getAllocatedQtyByOtherRows(excludeRowId = null) {
+    const map = new Map();
+    document.querySelectorAll('#prod-entry-body tr').forEach(tr => {
+        if (excludeRowId && tr.id === excludeRowId) return;
+        const itemId = parseInt(tr.querySelector('.prod-row-item')?.value);
+        const qty = parseInt(tr.querySelector('.prod-row-qty')?.value) || 0;
+        if (itemId && qty > 0) {
+            map.set(itemId, (map.get(itemId) || 0) + qty);
+        }
+    });
+    return map;
+}
 
-    if (!jobId) {
-        itemSelect.innerHTML = '<option value="">-- Choose Job First --</option>';
+function getEffectiveJobsForRow(rowId) {
+    const allocatedMap = getAllocatedQtyByOtherRows(rowId);
+    return activeProductionJobs
+        .map(job => {
+            const items = job.items
+                .map(item => {
+                    const alreadyAllocated = allocatedMap.get(item.po_item_id) || 0;
+                    const effectiveBalance = Math.max(0, item.balance_to_produce - alreadyAllocated);
+                    return { ...item, effectiveBalance };
+                })
+                .filter(item => item.effectiveBalance > 0);
+            return { ...job, items };
+        })
+        .filter(job => job.items.length > 0);
+}
+
+function addProductionEntryRow() {
+    const tbody = document.getElementById('prod-entry-body');
+    const rowId = `prod-row-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
+
+    const availableJobs = getEffectiveJobsForRow(rowId);
+    if (availableJobs.length === 0) {
+        alert('⚠️ No remaining sofa balances available to record across active jobs.');
         return;
     }
 
-    const job = activeProductionJobs.find(j => j.id === jobId);
+    let jobOptions = '<option value="">-- Choose Job --</option>';
+    availableJobs.forEach(j => {
+        jobOptions += `<option value="${j.id}">${escapeHtml(j.job_no)} | PO: ${escapeHtml(j.po_no)} (${escapeHtml(j.customer_name)})</option>`;
+    });
+
+    const tr = document.createElement('tr');
+    tr.id = rowId;
+    tr.innerHTML = `
+        <td>
+            <select class="prod-row-job" style="width: 100%;" onchange="onProdRowJobChange('${rowId}')" required>
+                ${jobOptions}
+            </select>
+        </td>
+        <td>
+            <select class="prod-row-item" style="width: 100%;" onchange="onProdRowItemChange('${rowId}')" required>
+                <option value="">-- Choose Job First --</option>
+            </select>
+        </td>
+        <td>
+            <input type="number" min="1" value="1" class="prod-row-qty" style="width: 100%; font-weight: bold; color: var(--success);" oninput="onProdRowQtyChange('${rowId}')" required>
+        </td>
+        <td>
+            <input type="text" class="prod-row-barcode" placeholder="Scan / Serial" style="width: 100%;" autocomplete="off">
+        </td>
+        <td>
+            <input type="text" class="prod-row-notes" placeholder="Optional notes" style="width: 100%;" autocomplete="off">
+        </td>
+        <td style="text-align: center;">
+            <button type="button" class="btn btn-danger" style="padding: 5px 9px;" onclick="removeProductionEntryRow('${rowId}')">✕</button>
+        </td>
+    `;
+    tbody.appendChild(tr);
+
+    // Handle barcode scanner Enter key smoothly without premature form submission
+    const barcodeInput = tr.querySelector('.prod-row-barcode');
+    barcodeInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const availableAfter = getEffectiveJobsForRow(null);
+            if (availableAfter.length > 0) {
+                addProductionEntryRow();
+                const allBarcodeInputs = document.querySelectorAll('.prod-row-barcode');
+                if (allBarcodeInputs.length > 0) {
+                    allBarcodeInputs[allBarcodeInputs.length - 1].focus();
+                }
+            }
+        }
+    });
+}
+
+function onProdRowJobChange(rowId) {
+    const tr = document.getElementById(rowId);
+    if (!tr) return;
+
+    const jobId = parseInt(tr.querySelector('.prod-row-job').value);
+    const itemSelect = tr.querySelector('.prod-row-item');
+    const qtyInput = tr.querySelector('.prod-row-qty');
+
+    if (!jobId) {
+        itemSelect.innerHTML = '<option value="">-- Choose Job First --</option>';
+        qtyInput.value = 1;
+        refreshAllProductionRows(rowId);
+        return;
+    }
+
+    const effectiveJobs = getEffectiveJobsForRow(rowId);
+    const job = effectiveJobs.find(j => j.id === jobId);
+
+    itemSelect.innerHTML = '<option value="">-- Choose Sofa Model --</option>';
     if (job) {
-        itemSelect.innerHTML = '<option value="">-- Choose Sofa Model --</option>';
         job.items.forEach(item => {
             itemSelect.innerHTML += `
-                <option value="${item.po_item_id}" 
-                        data-ordered="${item.ordered_qty}" 
-                        data-produced="${item.produced_qty}" 
-                        data-balance="${item.balance_to_produce}">
-                    ${escapeHtml(item.item_code)} - ${escapeHtml(item.description)} (Bal: ${item.balance_to_produce})
+                <option value="${item.po_item_id}" data-balance="${item.effectiveBalance}">
+                    ${escapeHtml(item.item_code)} - ${escapeHtml(item.description)} (Bal: ${item.effectiveBalance})
                 </option>
             `;
         });
     }
+    refreshAllProductionRows(rowId);
 }
 
-function onProductionItemSelect() {
-    const itemSelect = document.getElementById('prod-item-select');
-    const badge = document.getElementById('prod-balance-badge');
-    const selectedOption = itemSelect.options[itemSelect.selectedIndex];
+function onProdRowItemChange(rowId) {
+    const tr = document.getElementById(rowId);
+    if (!tr) return;
 
-    if (selectedOption && selectedOption.value) {
-        const ordered = selectedOption.getAttribute('data-ordered');
-        const produced = selectedOption.getAttribute('data-produced');
-        const balance = selectedOption.getAttribute('data-balance');
+    const itemSelect = tr.querySelector('.prod-row-item');
+    const qtyInput = tr.querySelector('.prod-row-qty');
+    const selectedOpt = itemSelect.options[itemSelect.selectedIndex];
 
-        document.getElementById('badge-ordered').innerText = ordered;
-        document.getElementById('badge-produced').innerText = produced;
-        document.getElementById('badge-balance').innerText = balance;
-        document.getElementById('prod-qty').max = balance;
-        badge.style.display = 'block';
-    } else {
-        badge.style.display = 'none';
+    if (selectedOpt && selectedOpt.value) {
+        const maxBal = parseInt(selectedOpt.getAttribute('data-balance')) || 1;
+        qtyInput.max = maxBal;
+        if (parseInt(qtyInput.value) > maxBal || parseInt(qtyInput.value) <= 0) {
+            qtyInput.value = 1;
+        }
     }
+    refreshAllProductionRows(rowId);
+}
+
+function onProdRowQtyChange(rowId) {
+    const tr = document.getElementById(rowId);
+    if (!tr) return;
+
+    const itemSelect = tr.querySelector('.prod-row-item');
+    const qtyInput = tr.querySelector('.prod-row-qty');
+    const selectedOpt = itemSelect.options[itemSelect.selectedIndex];
+
+    if (selectedOpt && selectedOpt.value) {
+        const maxBal = parseInt(selectedOpt.getAttribute('data-balance')) || 1;
+        let val = parseInt(qtyInput.value) || 0;
+        if (val > maxBal) {
+            qtyInput.value = maxBal;
+        }
+    }
+    refreshAllProductionRows(rowId);
+}
+
+function removeProductionEntryRow(rowId) {
+    const tr = document.getElementById(rowId);
+    if (tr) {
+        tr.remove();
+        refreshAllProductionRows();
+    }
+}
+
+// Re-sync job & model dropdown balances across all rows whenever any row changes
+function refreshAllProductionRows(changedRowId = null) {
+    document.querySelectorAll('#prod-entry-body tr').forEach(tr => {
+        if (changedRowId && tr.id === changedRowId) return;
+
+        const jobSelect = tr.querySelector('.prod-row-job');
+        const itemSelect = tr.querySelector('.prod-row-item');
+        const qtyInput = tr.querySelector('.prod-row-qty');
+
+        const selectedJobId = parseInt(jobSelect.value) || 0;
+        const selectedItemId = parseInt(itemSelect.value) || 0;
+
+        const effectiveJobs = getEffectiveJobsForRow(tr.id);
+
+        let jobOptions = '<option value="">-- Choose Job --</option>';
+        effectiveJobs.forEach(j => {
+            const sel = j.id === selectedJobId ? 'selected' : '';
+            jobOptions += `<option value="${j.id}" ${sel}>${escapeHtml(j.job_no)} | PO: ${escapeHtml(j.po_no)} (${escapeHtml(j.customer_name)})</option>`;
+        });
+        jobSelect.innerHTML = jobOptions;
+
+        const matchedJob = effectiveJobs.find(j => j.id === selectedJobId);
+        if (matchedJob) {
+            let itemOptions = '<option value="">-- Choose Sofa Model --</option>';
+            matchedJob.items.forEach(item => {
+                const sel = item.po_item_id === selectedItemId ? 'selected' : '';
+                itemOptions += `
+                    <option value="${item.po_item_id}" data-balance="${item.effectiveBalance}" ${sel}>
+                        ${escapeHtml(item.item_code)} - ${escapeHtml(item.description)} (Bal: ${item.effectiveBalance})
+                    </option>
+                `;
+            });
+            itemSelect.innerHTML = itemOptions;
+
+            const matchedItem = matchedJob.items.find(i => i.po_item_id === selectedItemId);
+            if (matchedItem) {
+                qtyInput.max = matchedItem.effectiveBalance;
+                if ((parseInt(qtyInput.value) || 0) > matchedItem.effectiveBalance) {
+                    qtyInput.value = matchedItem.effectiveBalance;
+                }
+            }
+        } else {
+            itemSelect.innerHTML = '<option value="">-- Choose Job First --</option>';
+        }
+    });
 }
 
 async function handleProductionSubmit(event) {
     if (event) event.preventDefault();
 
-    const po_id = parseInt(document.getElementById('prod-job-select').value);
-    const po_item_id = parseInt(document.getElementById('prod-item-select').value);
-    const quantity_produced = parseInt(document.getElementById('prod-qty').value);
-    const barcode_serial = document.getElementById('prod-barcode').value;
-    const notes = document.getElementById('prod-notes').value;
+    const entries = [];
+    document.querySelectorAll('#prod-entry-body tr').forEach(tr => {
+        const po_id = parseInt(tr.querySelector('.prod-row-job').value);
+        const po_item_id = parseInt(tr.querySelector('.prod-row-item').value);
+        const quantity_produced = parseInt(tr.querySelector('.prod-row-qty').value);
+        const barcode_serial = tr.querySelector('.prod-row-barcode').value;
+        const notes = tr.querySelector('.prod-row-notes').value;
+
+        if (po_id && po_item_id && quantity_produced > 0) {
+            entries.push({ po_id, po_item_id, quantity_produced, barcode_serial, notes });
+        }
+    });
+
+    if (entries.length === 0) {
+        alert('Please fill at least one valid production row.');
+        return;
+    }
 
     try {
         const response = await fetch('/api/production/record', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ po_id, po_item_id, quantity_produced, barcode_serial, notes })
+            body: JSON.stringify({ entries })
         });
         const result = await response.json();
         if (result.success) {
-            alert(`✅ Recorded ${quantity_produced} Sofa(s) into Factory Output!`);
-            document.getElementById('prod-barcode').value = '';
-            document.getElementById('prod-notes').value = '';
-            document.getElementById('prod-qty').value = 1;
-            
+            alert(`✅ ${result.message}`);
+            document.getElementById('prod-entry-body').innerHTML = '';
             await loadProductionActiveJobs();
+            if (activeProductionJobs.length > 0) {
+                addProductionEntryRow();
+            }
             loadProductionLogs();
             loadJobs();
-            document.getElementById('prod-barcode').focus();
         } else {
-            alert(`Error: ${result.error}`);
+            alert(`❌ ${result.error}`);
         }
     } catch (error) {
         alert('Server communication error.');
@@ -1269,7 +1613,7 @@ async function handleUpdateProductionLog(event) {
             closeModal('edit-prod-modal');
             loadProductionLogs();
             loadJobs();
-            loadProductionActiveJobs();
+            await loadProductionActiveJobs();
         } else {
             alert(`Error: ${result.error}`);
         }
@@ -1287,7 +1631,7 @@ async function deleteProductionLog(logId) {
             alert('✅ Production log deleted and stock adjusted.');
             loadProductionLogs();
             loadJobs();
-            loadProductionActiveJobs();
+            await loadProductionActiveJobs();
         } else {
             alert(`Error: ${result.error}`);
         }
@@ -1954,7 +2298,7 @@ async function handleStockInSubmit(event) {
             resetDates();
             loadMaterialInvoices();
             loadStockBalances();
-            loadRawMaterialCatalog();
+            await loadRawMaterialCatalog();
         } else {
             alert(`Error: ${result.error}`);
         }
@@ -1978,7 +2322,7 @@ async function deleteSupplierInvoice(invoiceId, invNoLabel = '') {
             closeModal('invoice-modal');
             loadMaterialInvoices();
             loadStockBalances();
-            loadRawMaterialCatalog();
+            await loadRawMaterialCatalog();
         } else {
             alert(`❌ ${result.error}`);
         }
@@ -2142,7 +2486,7 @@ async function handleUpdateInvoice(event) {
             closeModal('edit-inv-modal');
             loadMaterialInvoices();
             loadStockBalances();
-            loadRawMaterialCatalog();
+            await loadRawMaterialCatalog();
         } else {
             alert(`❌ ${result.error}`);
         }
